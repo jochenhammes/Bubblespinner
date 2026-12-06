@@ -15,7 +15,7 @@ läuft auf Desktop, iPad und iPhone (auch als App vom Home-Bildschirm, offline-f
 ## 3D-Ansicht
 Umschaltbar im Startbildschirm oder in der Pause (**2D / 3D**). Dasselbe Spiel auf einem abgenutzten Tisch in einem
 düsteren Hinterzimmer (three.js): eine einzelne, leicht flackernde Hängelampe, Dunst und Staub im Licht,
-verschmierte Kugeln, zerkratzte und fleckige Tischplatte, angelaufene Messingbanden – alle Texturen prozedural.
+verschmierte Kugeln, zerkratzte, fleckige Unterlage aus grau-blauem Metall, angelaufene Messingbanden; ohne Gefahrenkreis – alle Texturen prozedural.
 Post-Pass mit leichter Unschärfe überall, stärkerer Tiefenunschärfe, Vignette, Filmkorn und leichten Farbsäumen.
 Zwei Finger bzw. Rechtsklick-Ziehen schwenken die Kamera, Pinch bzw. Mausrad zoomen, Doppelklick setzt sie zurück.
 „Einfache 3D-Grafik“ schaltet Schatten und Post-Processing für ältere Geräte ab. three.js wird nur geladen,

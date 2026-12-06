@@ -66,9 +66,15 @@ function scratches(g, w, h, count, colour, maxLen = 140) {
 
 /** Worn, stained table top: colour map and a matching roughness map. */
 function paintBoard(g, w, h) {
-  g.fillStyle = '#2b2620';
+  // blue-grey sheet metal
+  g.fillStyle = '#4f6176';
   g.fillRect(0, 0, w, h);
-  blotches(g, w, h, 220, 20, 180, () => Math.random() < 0.65 ? `rgba(8,6,3,${rand(0.08, 0.22)})` : `rgba(120,100,70,${rand(0.03, 0.08)})`);
+  // faint brushing along one direction
+  for (let y = 0; y < h; y += 2) {
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? '10,14,20' : '200,215,235'},${rand(0, 0.05)})`;
+    g.fillRect(0, y, w, rand(1, 2));
+  }
+  blotches(g, w, h, 220, 20, 180, () => Math.random() < 0.65 ? `rgba(8,10,14,${rand(0.08, 0.22)})` : `rgba(150,165,185,${rand(0.03, 0.08)})`);
   // cup rings and burns
   for (let i = 0; i < 7; i++) {
     const x = rand(0, w), y = rand(0, h), r = rand(28, 60);
@@ -212,7 +218,7 @@ export function createScene3D(stage, opts) {
     bulb.position.copy(LAMP_POS);
     bulb.lookAt(0, 0, 0);
     env.add(bulb);
-    const win = glow(new THREE.PlaneGeometry(14, 6), 0.12, 0.17, 0.26);
+    const win = glow(new THREE.PlaneGeometry(18, 8), 0.22, 0.3, 0.45);
     win.position.set(-14, 9, 30);
     win.lookAt(0, 0, 0);
     env.add(win);
@@ -224,7 +230,7 @@ export function createScene3D(stage, opts) {
 
   // ── one hanging lamp: warm pool of light, the rest falls into darkness ──
   const LAMP_BASE = LITE ? 1300 : 1600;
-  const lamp = new THREE.SpotLight(0xffc183, LAMP_BASE, 0, 0.82, 0.75, 2);
+  const lamp = new THREE.SpotLight(0xffdcb4, LAMP_BASE, 0, 0.82, 0.75, 2);
   lamp.position.copy(LAMP_POS);
   lamp.target.position.set(0, 0, -1);
   lamp.castShadow = !LITE;
@@ -252,8 +258,8 @@ export function createScene3D(stage, opts) {
   const dustTex = canvasTexture(64, 64, paintDust);
   const mats = {
     board: new THREE.MeshStandardMaterial(LITE
-      ? { map: boardMap, roughness: 0.9 }
-      : { map: boardMap, roughnessMap: boardRough, roughness: 1, bumpMap: boardRough, bumpScale: 0.35 }),
+      ? { map: boardMap, roughness: 0.6, metalness: 0.6 }
+      : { map: boardMap, roughnessMap: boardRough, roughness: 0.75, metalness: 0.65, bumpMap: boardRough, bumpScale: 0.35 }),
     rail: new THREE.MeshStandardMaterial({ map: metal, roughness: 0.5, metalness: 0.85, roughnessMap: LITE ? null : boardRough }),
     bubble: material(
       { color: 0xffffff, map: smudge, roughness: 0.55, roughnessMap: LITE ? null : smudgeRough, metalness: 0 },
@@ -316,7 +322,7 @@ export function createScene3D(stage, opts) {
 
   const dangerDots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.07, 10), mats.flat, DANGER_DOTS);
   dangerDots.frustumCulled = false;
-  scene.add(dangerDots);
+  dangerDots.visible = false; // the danger ring is not shown in 3D
 
   const shotDots = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 16), mats.shotDot, MAX_SHOT_DOTS);
   shotDots.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SHOT_DOTS * 3), 3);
@@ -489,7 +495,7 @@ export function createScene3D(stage, opts) {
         // grade: tired colours, nicotine tint, lifted murky blacks
         l = dot(col, vec3(0.2126, 0.7152, 0.0722));
         col = mix(vec3(l), col, 0.86);
-        col = col * vec3(1.06, 0.99, 0.82) + vec3(0.010, 0.009, 0.006);
+        col = col * vec3(1.0, 0.99, 0.95) + vec3(0.006, 0.008, 0.012);
         // heavy vignette
         col *= 1.0 - 0.62 * smoothstep(0.3, 1.0, length(q) * 1.3);
         // film grain, a bit stronger in the shadows
