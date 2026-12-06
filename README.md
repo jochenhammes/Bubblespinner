@@ -3,7 +3,7 @@
 Ein schlichtes Arcade-Spiel im Genre „rotierender Bubble-Shooter“ als statische Web-App –
 läuft auf Desktop, iPad und iPhone (auch als App vom Home-Bildschirm, offline-fähig).
 
-**Live:** https://jochenhammes.github.io/bubblespinner/
+**Live:** https://jochenhammes.github.io/Bubblespinner/
 
 ## Spielprinzip
 - Ein Cluster aus Kugeln dreht sich um einen festen Kern. Jeder Treffer gibt ihm Drehimpuls –
