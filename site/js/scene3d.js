@@ -276,7 +276,7 @@ export function createScene3D(stage, opts) {
   const palette = PALETTE.map(c => {
     const col = new THREE.Color(c);
     const l = col.r * 0.3 + col.g * 0.55 + col.b * 0.15;
-    return col.lerp(new THREE.Color(l, l, l), 0.14).multiplyScalar(0.92);
+    return col.lerp(new THREE.Color(l, l, l), 0.04);
   });
   // A handful of fixed random orientations so the smudges differ per ball
   const turns = Array.from({ length: 48 }, () => new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, 6.3), rand(0, 6.3), rand(0, 6.3))));
@@ -489,7 +489,7 @@ export function createScene3D(stage, opts) {
         col *= (1.0 + l / 6.25) / (1.0 + l);
         // grade: tired colours, nicotine tint, lifted murky blacks
         l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col = mix(vec3(l), col, 0.86);
+        col = mix(vec3(l), col, 0.95);
         col = col * vec3(1.0, 0.99, 0.95) + vec3(0.006, 0.008, 0.012);
         // heavy vignette
         col *= 1.0 - 0.62 * smoothstep(0.3, 1.0, length(q) * 1.3);
