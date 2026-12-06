@@ -20,10 +20,132 @@ const DANGER_DOTS = 110;
 const LABEL_POOL = 16;
 const QUAD_VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-const THEMES = {
-  light: { bg: '#F4F3F0', board: '#F3F1EC', rail: '#E2DFD8', ink: '#1E1F24', soft: '#CFCDC7', faint: '#ECEAE5', danger: '#E5484D', shadow: 0.16, env: 0.45 },
-  dark: { bg: '#111114', board: '#1B1B20', rail: '#2A2A31', ink: '#ECECF1', soft: '#45454E', faint: '#26262C', danger: '#FF6369', shadow: 0.45, env: 0.22 },
+// One moody look for 3D, independent of the system theme: a dim back room,
+// a single flickering lamp, worn surfaces, haze and dust.
+const GRIT = {
+  bg: '#0a0806', ink: '#d9ccb4', soft: '#5a4d3e', faint: '#16120e', danger: '#c2402f',
+  core: '#2e2924', glow: '#e0a45c', rail: '#6a5838', shooter: '#7a6a52',
 };
+const LAMP_POS = new THREE.Vector3(2.5, 26, -3);
+
+// ── procedural, dirty textures (no image files) ──
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function noise(g, w, h, amount) {
+  const img = g.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * amount;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+}
+
+function blotches(g, w, h, count, rMin, rMax, colour) {
+  for (let i = 0; i < count; i++) {
+    const x = rand(0, w), y = rand(0, h), r = rand(rMin, rMax);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, colour());
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+}
+
+function scratches(g, w, h, count, colour, maxLen = 140) {
+  for (let i = 0; i < count; i++) {
+    const x = rand(0, w), y = rand(0, h), a = rand(0, Math.PI * 2), len = rand(8, maxLen);
+    g.strokeStyle = colour();
+    g.lineWidth = rand(0.4, 1.6);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a + 0.3) * len / 2, y + Math.sin(a + 0.3) * len / 2, x + Math.cos(a) * len, y + Math.sin(a) * len);
+    g.stroke();
+  }
+}
+
+/** Worn, stained table top: colour map and a matching roughness map. */
+function paintBoard(g, w, h) {
+  g.fillStyle = '#2b2620';
+  g.fillRect(0, 0, w, h);
+  blotches(g, w, h, 220, 20, 180, () => Math.random() < 0.65 ? `rgba(8,6,3,${rand(0.08, 0.22)})` : `rgba(120,100,70,${rand(0.03, 0.08)})`);
+  // cup rings and burns
+  for (let i = 0; i < 7; i++) {
+    const x = rand(0, w), y = rand(0, h), r = rand(28, 60);
+    g.strokeStyle = `rgba(14,9,4,${rand(0.15, 0.3)})`;
+    g.lineWidth = rand(2, 6);
+    g.beginPath();
+    g.arc(x, y, r, rand(0, 6), rand(3, 6.28) + 1);
+    g.stroke();
+  }
+  blotches(g, w, h, 6, 6, 16, () => 'rgba(5,3,1,0.7)');
+  scratches(g, w, h, 420, () => `rgba(210,190,160,${rand(0.03, 0.12)})`);
+  noise(g, w, h, 26);
+  // edges darker, grime collects there
+  const v = g.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.75);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,0.45)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, w, h);
+}
+function paintBoardRough(g, w, h) {
+  g.fillStyle = '#dedede';
+  g.fillRect(0, 0, w, h);
+  // sticky, smoother spills
+  blotches(g, w, h, 40, 30, 140, () => `rgba(40,40,40,${rand(0.2, 0.5)})`);
+  scratches(g, w, h, 300, () => `rgba(255,255,255,${rand(0.1, 0.35)})`);
+  noise(g, w, h, 40);
+}
+
+/** Smudges, fingerprints and dust for the balls (multiplies their colour). */
+function paintSmudge(g, w, h) {
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, w, h);
+  blotches(g, w, h, 40, 6, 40, () => `rgba(60,50,35,${rand(0.08, 0.25)})`);
+  for (let i = 0; i < 6; i++) {
+    const x = rand(0, w), y = rand(h * 0.2, h * 0.8);
+    g.strokeStyle = 'rgba(70,60,45,0.12)';
+    g.lineWidth = 1;
+    for (let k = 2; k < 14; k += 2) {
+      g.beginPath();
+      g.ellipse(x, y, k * 1.4, k, rand(0, 3), 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+  scratches(g, w, h, 60, () => `rgba(80,70,55,${rand(0.1, 0.3)})`, 40);
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = `rgba(60,50,40,${rand(0.05, 0.3)})`;
+    g.fillRect(rand(0, w), rand(0, h), 1.2, 1.2);
+  }
+}
+function paintSmudgeRough(g, w, h) {
+  g.fillStyle = '#505050';
+  g.fillRect(0, 0, w, h);
+  blotches(g, w, h, 50, 6, 46, () => `rgba(230,230,230,${rand(0.2, 0.6)})`);
+  scratches(g, w, h, 80, () => `rgba(255,255,255,${rand(0.2, 0.5)})`, 40);
+  noise(g, w, h, 30);
+}
+
+/** Tarnished brass for the rails. */
+function paintMetal(g, w, h) {
+  g.fillStyle = '#8a7650';
+  g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y++) {
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,200'},${rand(0, 0.06)})`;
+    g.fillRect(0, y, w, 1);
+  }
+  blotches(g, w, h, 60, 6, 40, () => Math.random() < 0.5 ? `rgba(30,40,25,${rand(0.2, 0.5)})` : `rgba(20,14,8,${rand(0.2, 0.5)})`);
+  noise(g, w, h, 20);
+}
+
+function paintDust(g, w, h) {
+  const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.4, 'rgba(255,255,255,0.35)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, w, h);
+}
 
 const easeOutBack = t => { const c = 1.6; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
 
@@ -51,72 +173,128 @@ export function createScene3D(stage, opts) {
     powerPreference: opts.lite ? 'low-power' : 'high-performance',
   });
   const LITE = opts.lite || !renderer.capabilities.isWebGL2;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LITE ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LITE ? 1.25 : 1.75));
   renderer.shadowMap.enabled = !LITE;
   renderer.shadowMap.type = THREE.VSMShadowMap;
 
   const material = (base, extras = {}) =>
     LITE ? new THREE.MeshStandardMaterial(base) : new THREE.MeshPhysicalMaterial({ ...base, ...extras });
 
-  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-  let theme = darkQuery.matches ? THEMES.dark : THEMES.light;
+  const theme = GRIT;
+  const textures = [];
+  const canvasTexture = (w, h, draw, srgb = true) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    draw(c.getContext('2d', { willReadFrequently: true }), w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+    textures.push(tex);
+    return tex;
+  };
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 400);
 
-  // ── studio environment for reflections: soft box overhead, two strip lights ──
+  // ── environment for reflections: a dark room, the lamp as a hot disc,
+  // a faint cold window somewhere behind the player ──
   {
     const env = new THREE.Scene();
-    const glow = (geo, v) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(v, v, v), side: THREE.DoubleSide }));
-    env.add(glow(new THREE.BoxGeometry(80, 80, 80), 0.35));
-    const top = glow(new THREE.PlaneGeometry(30, 30), 3.2);
-    top.position.set(-6, 30, 6);
-    top.lookAt(0, 0, 0);
-    env.add(top);
-    for (const sx of [-1, 1]) {
-      const strip = glow(new THREE.PlaneGeometry(4, 30), 1.6);
-      strip.position.set(sx * 30, 10, 0);
-      strip.lookAt(0, 0, 0);
-      env.add(strip);
-    }
-    const front = glow(new THREE.PlaneGeometry(30, 8), 1.0);
-    front.position.set(0, 8, 34);
-    front.lookAt(0, 0, 0);
-    env.add(front);
+    const glow = (geo, r, g, b) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide }));
+    env.add(glow(new THREE.BoxGeometry(80, 80, 80), 0.022, 0.018, 0.014));
+    const floor = glow(new THREE.PlaneGeometry(80, 80), 0.05, 0.04, 0.028);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2;
+    env.add(floor);
+    const bulb = glow(new THREE.CircleGeometry(2.4, 32), 9, 6.2, 3.4);
+    bulb.position.copy(LAMP_POS);
+    bulb.lookAt(0, 0, 0);
+    env.add(bulb);
+    const win = glow(new THREE.PlaneGeometry(14, 6), 0.12, 0.17, 0.26);
+    win.position.set(-14, 9, 30);
+    win.lookAt(0, 0, 0);
+    env.add(win);
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(env, 0.02, 0.1, 200).texture;
+    scene.environment = pmrem.fromScene(env, 0.03, 0.1, 200).texture;
     pmrem.dispose();
     env.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   }
 
-  // ── lights ──
-  const sun = new THREE.DirectionalLight(0xfffaf2, 1.25);
-  sun.position.set(-16, 34, 12);
-  sun.castShadow = !LITE;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 5;
-  sun.shadow.blurSamples = 10;
-  sun.shadow.bias = -0.0005;
-  sun.shadow.camera.near = 10;
-  sun.shadow.camera.far = 80;
-  scene.add(sun, sun.target);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xd9d6cf, 0.45);
+  // ── one hanging lamp: warm pool of light, the rest falls into darkness ──
+  const LAMP_BASE = LITE ? 1300 : 1600;
+  const lamp = new THREE.SpotLight(0xffc183, LAMP_BASE, 0, 0.82, 0.75, 2);
+  lamp.position.copy(LAMP_POS);
+  lamp.target.position.set(0, 0, -1);
+  lamp.castShadow = !LITE;
+  lamp.shadow.mapSize.set(2048, 2048);
+  lamp.shadow.radius = 4;
+  lamp.shadow.blurSamples = 10;
+  lamp.shadow.bias = -0.0005;
+  lamp.shadow.camera.near = 6;
+  lamp.shadow.camera.far = 60;
+  scene.add(lamp, lamp.target);
+  // cold, barely-there fill so the darkness keeps some shape
+  const hemi = new THREE.HemisphereLight(0x52627a, 0x1c130a, 0.75);
   scene.add(hemi);
+  scene.fog = new THREE.FogExp2(new THREE.Color(theme.bg), 0.006);
+  // small work light over the launcher so the ball to shoot stays readable
+  const shooterLight = new THREE.PointLight(0xffb36b, 60, 16, 2);
+  scene.add(shooterLight);
 
   // ── materials ──
+  const boardMap = canvasTexture(1024, 1024, paintBoard);
+  const boardRough = canvasTexture(512, 512, paintBoardRough, false);
+  const smudge = canvasTexture(512, 256, paintSmudge);
+  const smudgeRough = canvasTexture(512, 256, paintSmudgeRough, false);
+  const metal = canvasTexture(256, 256, paintMetal);
+  const dustTex = canvasTexture(64, 64, paintDust);
   const mats = {
-    board: new THREE.MeshStandardMaterial({ roughness: 0.92 }),
-    rail: material({ roughness: 0.35 }, { clearcoat: 0.8, clearcoatRoughness: 0.25 }),
-    bubble: material({ color: 0xffffff, roughness: 0.3, metalness: 0 }, { clearcoat: 1, clearcoatRoughness: 0.06 }),
-    spark: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }),
-    core: material({ roughness: 0.22, metalness: 0.1 }, { clearcoat: 1, clearcoatRoughness: 0.05 }),
+    board: new THREE.MeshStandardMaterial(LITE
+      ? { map: boardMap, roughness: 0.9 }
+      : { map: boardMap, roughnessMap: boardRough, roughness: 1, bumpMap: boardRough, bumpScale: 0.35 }),
+    rail: new THREE.MeshStandardMaterial({ map: metal, roughness: 0.5, metalness: 0.85, roughnessMap: LITE ? null : boardRough }),
+    bubble: material(
+      { color: 0xffffff, map: smudge, roughness: 0.55, roughnessMap: LITE ? null : smudgeRough, metalness: 0 },
+      { clearcoat: 0.55, clearcoatRoughness: 0.3, clearcoatRoughnessMap: smudgeRough },
+    ),
+    spark: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, emissive: 0x1a0d00 }),
+    core: new THREE.MeshStandardMaterial({ map: metal, roughness: 0.5, metalness: 0.75 }),
     coreRing: new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }),
     dot: new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }),
     shotDot: new THREE.MeshStandardMaterial({ roughness: 0.6 }),
     flat: new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }),
-    ground: new THREE.ShadowMaterial({ opacity: 0.15 }),
+    ground: new THREE.ShadowMaterial({ opacity: 0.55 }),
   };
-  const palette = PALETTE.map(c => new THREE.Color(c));
+  // Washed-out, slightly dirty versions of the 2D colours
+  const palette = PALETTE.map(c => {
+    const col = new THREE.Color(c);
+    const l = col.r * 0.3 + col.g * 0.55 + col.b * 0.15;
+    return col.lerp(new THREE.Color(l, l, l), 0.14).multiplyScalar(0.92);
+  });
+  // A handful of fixed random orientations so the smudges differ per ball
+  const turns = Array.from({ length: 48 }, () => new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(0, 6.3), rand(0, 6.3), rand(0, 6.3))));
+  const spinQ = new THREE.Quaternion();
+  const yAxis = new THREE.Vector3(0, 1, 0);
+
+  // Dust drifting through the lamp light
+  const DUST = LITE ? 120 : 320;
+  const dustPos = new Float32Array(DUST * 3);
+  const dustSeed = new Float32Array(DUST);
+  for (let i = 0; i < DUST; i++) {
+    const a = rand(0, Math.PI * 2), r = Math.sqrt(Math.random()) * 11;
+    dustPos.set([Math.cos(a) * r, rand(0.5, 16), Math.sin(a) * r], i * 3);
+    dustSeed[i] = rand(0, 100);
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+    size: 0.11, map: dustTex, color: 0xffd8a0, transparent: true, opacity: 0.45,
+    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+  }));
+  dust.frustumCulled = false;
+  scene.add(dust);
 
   // ── instanced objects ──
   const sphere = new THREE.SphereGeometry(BR * 0.95, LITE ? 24 : 40, LITE ? 16 : 28);
@@ -193,6 +371,7 @@ export function createScene3D(stage, opts) {
     );
     slab.rotation.x = -Math.PI / 2;
     slab.position.y = -(depth + bevel);
+    for (const t of [boardMap, boardRough]) { t.repeat.set(1 / w, 1 / h); t.offset.set(0.5, 0.5); }
     slab.receiveShadow = true;
     slab.castShadow = true;
     board.add(slab);
@@ -214,29 +393,25 @@ export function createScene3D(stage, opts) {
     top.castShadow = top.receiveShadow = true;
     board.add(top);
 
-    const ext = Math.max(w, h) / 2 + 4;
-    Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext });
-    sun.shadow.camera.updateProjectionMatrix();
     if (contact) resizeContact();
     fitDirty = true;
   }
 
   function applyTheme() {
-    theme = darkQuery.matches ? THEMES.dark : THEMES.light;
     scene.background = new THREE.Color(theme.bg);
-    mats.board.color.set(theme.board);
-    mats.rail.color.set(theme.rail);
-    mats.core.color.set(theme.ink);
-    mats.coreRing.color.set(theme.ink);
+    mats.core.color.set(0x8a7a66);
+    mats.coreRing.color.set(theme.glow);
+    mats.core.emissive = new THREE.Color(0x2a1a08);
     mats.shotDot.color.set(0xffffff);
     tick.material.color.set(theme.ink);
     nextDisc.material.color.set(theme.faint);
-    shooterRing.material.color.set(theme.soft);
-    mats.ground.opacity = theme.shadow;
-    hemi.groundColor.set(theme.board);
-    for (const m of [mats.bubble, mats.board, mats.rail, mats.core]) m.envMapIntensity = theme.env + 0.35;
+    nextDisc.material.transparent = true;
+    nextDisc.material.opacity = 0.7;
+    shooterRing.material.color.set(theme.shooter);
+    for (const m of [mats.bubble, mats.board, mats.rail, mats.core]) m.envMapIntensity = 0.8;
+    renderer.toneMapping = LITE ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1.15;
   }
-  darkQuery.addEventListener?.('change', applyTheme);
   applyTheme();
 
   // ── post-processing: depth of field, soft vignette ──
@@ -257,28 +432,41 @@ export function createScene3D(stage, opts) {
       near: { value: camera.near },
       far: { value: camera.far },
       focus: { value: 40 },
-      range: { value: 14 },
+      range: { value: 10 },
       strength: { value: 10 },
       maxBlur: { value: 6 },
-      vignette: { value: 0.22 },
+      baseBlur: { value: 1.2 },
+      exposure: { value: 1.55 },
+      grain: { value: 0.014 },
+      aberration: { value: 0.006 },
+      time: { value: 0 },
     },
     vertexShader: QUAD_VERTEX,
     fragmentShader: `
       #include <packing>
       uniform sampler2D tColor, tDepth;
       uniform vec2 texel;
-      uniform float near, far, focus, range, strength, maxBlur, vignette;
+      uniform float near, far, focus, range, strength, maxBlur, baseBlur, exposure, grain, aberration, time;
       varying vec2 vUv;
-      const int TAPS = 24;
+      const int TAPS = 28;
       float coc(vec2 uv) {
         float d = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, near, far);
-        return min(maxBlur, strength * max(0.0, abs(d - focus) - range) / d);
+        // a little softness everywhere, much more away from the focal plane
+        return min(maxBlur, baseBlur + strength * max(0.0, abs(d - focus) - range) / d);
       }
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         float c = coc(vUv);
         vec3 sum = texture2D(tColor, vUv).rgb;
         float wsum = 1.0;
-        if (c > 0.6) {
+        if (c > 0.6 && c < 2.2) {
+          // gentle overall softness: cheap 6-tap ring
+          for (int i = 0; i < 6; i++) {
+            float a = float(i) * 1.0472;
+            sum += texture2D(tColor, vUv + vec2(cos(a), sin(a)) * c * 0.7 * texel).rgb;
+          }
+          wsum += 6.0;
+        } else if (c >= 2.2) {
           for (int i = 1; i < TAPS; i++) {
             float r = sqrt(float(i) / float(TAPS)) * c;
             float a = float(i) * 2.39996;
@@ -290,10 +478,23 @@ export function createScene3D(stage, opts) {
         }
         vec3 col = sum / wsum;
         vec2 q = vUv - 0.5;
-        col *= 1.0 - vignette * smoothstep(0.4, 1.0, length(q) * 1.3);
-        // compress only the brightest highlights, keep the clean background untouched
-        float l = max(col.r, max(col.g, col.b));
-        if (l > 0.92) col *= (0.92 + (l - 0.92) / (1.0 + (l - 0.92) * 4.0)) / l;
+        // cheap lens: colour fringes towards the edges
+        vec2 ca = q * aberration * length(q) * 4.0;
+        col.r = mix(col.r, texture2D(tColor, vUv + ca).r, 0.55);
+        col.b = mix(col.b, texture2D(tColor, vUv - ca).b, 0.55);
+        // tone mapping on luminance (keeps colours from washing out under the lamp)
+        col *= exposure;
+        float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col *= (1.0 + l / 6.25) / (1.0 + l);
+        // grade: tired colours, nicotine tint, lifted murky blacks
+        l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col = mix(vec3(l), col, 0.86);
+        col = col * vec3(1.06, 0.99, 0.82) + vec3(0.010, 0.009, 0.006);
+        // heavy vignette
+        col *= 1.0 - 0.62 * smoothstep(0.3, 1.0, length(q) * 1.3);
+        // film grain, a bit stronger in the shadows
+        float n = hash(vUv * vec2(1931.0, 1277.0) + fract(time * 7.13) * vec2(17.0, 31.0)) - 0.5;
+        col += n * grain;
         gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         #include <colorspace_fragment>
       }`,
@@ -457,9 +658,10 @@ export function createScene3D(stage, opts) {
       const u = post.uniforms;
       u.texel.value.set(1 / size.x, 1 / size.y);
       u.focus.value = camera.position.distanceTo(tmp.set(0, 1, 0));
-      u.range.value = Math.max(bw, bh) * 0.32;
-      u.strength.value = size.y * 0.012;
-      u.maxBlur.value = size.y * 0.004;
+      u.range.value = Math.max(bw, bh) * 0.2;
+      u.strength.value = size.y * 0.022;
+      u.maxBlur.value = size.y * 0.009;
+      u.baseBlur.value = size.y * 0.0012;
     }
     fitDirty = false;
   }
@@ -523,6 +725,7 @@ export function createScene3D(stage, opts) {
   const scl = new THREE.Vector3();
   const col = new THREE.Color();
   const white = new THREE.Color(0xffffff);
+  const tmpQ = new THREE.Quaternion();
   const flatRot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
   const up = new THREE.Vector3(0, 1, 0);
   let G = null;
@@ -533,11 +736,13 @@ export function createScene3D(stage, opts) {
   function sync(g) {
     if (g.H !== boardH) buildBoard(g.W, g.H);
     let n = 0;
-    const put = (c, x, y, s = 1, h = BR) => {
+    spinQ.setFromAxisAngle(yAxis, -g.cluster.theta);
+    const put = (c, x, y, s = 1, h = BR, seed = n, spin = false) => {
       if (n >= MAX_BUBBLES || s <= 0.001) return;
       pos.set(wx(g, x), h, wz(g, y));
       scl.setScalar(s);
-      m4.compose(pos, q, scl);
+      const t = turns[((seed % turns.length) + turns.length) % turns.length];
+      m4.compose(pos, spin ? tmpQ.multiplyQuaternions(spinQ, t) : t, scl);
       bubbles.setMatrixAt(n, m4);
       bubbles.setColorAt(n, palette[c] || white);
       n++;
@@ -558,7 +763,7 @@ export function createScene3D(stage, opts) {
         const t = (g.time - c.born) / 0.28;
         if (t < 1) { const f = c.from ?? 0; s = Math.max(0, f + (1 - f) * easeOutBack(Math.max(0, t))); }
       }
-      put(c.c, c.wx, c.wy, s);
+      put(c.c, c.wx, c.wy, s, BR, c.q * 7 + c.r * 13, true);
     }
     if (g.proj) put(g.proj.c, g.proj.x, g.proj.y);
 
@@ -593,6 +798,7 @@ export function createScene3D(stage, opts) {
     if (playing) {
       const sx = wx(g, g.shooter.x), sz = wz(g, g.shooter.y);
       shooterRing.position.set(sx, 0.04, sz);
+      shooterLight.position.set(sx, 4.5, sz + 1);
       const sw = Math.min(1, (g.time - g.swapAt) / 0.2);
       put(g.current, g.shooter.x, g.shooter.y, 0.85 + 0.15 * easeOutBack(Math.max(0, sw)));
       const tr = (R + 18) / S;
@@ -687,6 +893,7 @@ export function createScene3D(stage, opts) {
     }
   }
 
+  let flickerUntil = 0;
   const raycaster = new THREE.Raycaster();
   const hitPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BR);
   const ndc = new THREE.Vector2();
@@ -696,6 +903,20 @@ export function createScene3D(stage, opts) {
     render(g) {
       G = g;
       const texts = sync(g);
+      // tired bulb: slow breathing plus the odd short dip
+      const t = g.time;
+      if (t > flickerUntil && Math.random() < 0.004) flickerUntil = t + rand(0.04, 0.14);
+      lamp.intensity = LAMP_BASE * (0.95 + 0.035 * Math.sin(t * 11.3) * Math.sin(t * 3.7)) * (t < flickerUntil ? 0.6 : 1);
+      const dp = dustGeo.attributes.position.array;
+      for (let i = 0; i < DUST; i++) {
+        const k = dustSeed[i];
+        dp[i * 3] += Math.sin(t * 0.3 + k) * 0.003;
+        dp[i * 3 + 1] += 0.0025 + Math.sin(t * 0.5 + k * 2) * 0.002;
+        dp[i * 3 + 2] += Math.cos(t * 0.27 + k) * 0.003;
+        if (dp[i * 3 + 1] > 16) dp[i * 3 + 1] = 0.5;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+      if (post) post.uniforms.time.value = t;
       if (fitDirty) fitCamera();
       if (!target) {
         renderer.setRenderTarget(null);
@@ -720,7 +941,6 @@ export function createScene3D(stage, opts) {
     relayout() { fitDirty = true; },
     dispose() {
       resizeObserver.disconnect();
-      darkQuery.removeEventListener?.('change', applyTheme);
       stage.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
@@ -734,6 +954,9 @@ export function createScene3D(stage, opts) {
       });
       Object.values(mats).forEach(m => m.dispose());
       scene.environment?.dispose();
+      for (const t of textures) t.dispose();
+      dustGeo.dispose();
+      dust.material.dispose();
       target?.dispose();
       post?.dispose();
       if (contact) { contact.a.dispose(); contact.b.dispose(); contact.blur.dispose(); contact.depthMat.dispose(); }

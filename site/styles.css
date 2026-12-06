@@ -352,7 +352,7 @@ kbd {
 
 .meta.options { margin-top: 12px; justify-content: flex-start; gap: 14px; flex-wrap: wrap; min-height: 20px; }
 .hint { font-size: 12px; }
-.pause-opt { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
+.pause-opt { display: flex; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
 body:not(.want3d) .only-3d { display: none; }
 body.want3d .only-2d { display: none; }
 
@@ -394,4 +394,16 @@ body.want3d .only-2d { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .overlay, .card, #hud { transition: none; }
+}
+
+/* 3D view: dim back-room palette for HUD and overlays */
+body.view3d {
+  --bg: #0a0806;
+  --card: #1a1612;
+  --ink: #e6dac4;
+  --muted: #8d806c;
+  --line: rgba(255, 235, 200, 0.1);
+  --veil: rgba(8, 6, 4, 0.55);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 60px -24px rgba(0, 0, 0, 0.9);
+  background: #0a0806;
 }

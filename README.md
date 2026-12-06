@@ -13,15 +13,20 @@ läuft auf Desktop, iPad und iPhone (auch als App vom Home-Bildschirm, offline-f
 - Ist nur noch der Kern übrig, ist das Level geschafft.
 
 ## 3D-Ansicht
-Umschaltbar im Startbildschirm oder in der Pause (**2D / 3D**). Dasselbe Spiel auf einem geneigten Spielbrett mit
-three.js: glänzende Kugeln (Physical Material mit Clearcoat), Studio-Umgebung für Reflexionen (PMREM),
-weiche Schatten (VSM) plus Kontaktschatten, leichte Tiefenunschärfe und Vignette als Post-Pass.
+Umschaltbar im Startbildschirm oder in der Pause (**2D / 3D**). Dasselbe Spiel auf einem abgenutzten Tisch in einem
+düsteren Hinterzimmer (three.js): eine einzelne, leicht flackernde Hängelampe, Dunst und Staub im Licht,
+verschmierte Kugeln, zerkratzte und fleckige Tischplatte, angelaufene Messingbanden – alle Texturen prozedural.
+Post-Pass mit leichter Unschärfe überall, stärkerer Tiefenunschärfe, Vignette, Filmkorn und leichten Farbsäumen.
 Zwei Finger bzw. Rechtsklick-Ziehen schwenken die Kamera, Pinch bzw. Mausrad zoomen, Doppelklick setzt sie zurück.
 „Einfache 3D-Grafik“ schaltet Schatten und Post-Processing für ältere Geräte ab. three.js wird nur geladen,
 wenn 3D gewählt ist; ohne WebGL bleibt es bei 2D. Die Techniken sind aus dem 3D-Tisch von
 [jochenhammes/texasholdem](https://github.com/jochenhammes/texasholdem) übernommen und angepasst.
 
-## Zielhilfe
+## Optionen
+- **Tauschen erlauben** (standardmäßig aus): Die Farben kommen zufällig, die kleine Kugel zeigt nur die nächste Farbe.
+  Eingeschaltet lassen sich aktuelle und nächste Kugel tauschen (antippen bzw. X).
+
+### Zielhilfe
 Standardmäßig zeigt die Flugbahnvorschau nur ein kurzes, gerades Stück ohne Abpraller.
 Mit **„Lange Zielhilfe mit Abprallern“** (Startbildschirm oder Pause) reicht sie über Wandabpraller bis zum Cluster.
 
@@ -30,7 +35,7 @@ Mit **„Lange Zielhilfe mit Abprallern“** (Startbildschirm oder Pause) reicht
 |---|---|---|---|
 | Zielen | Ziehen | Bewegen | ← / → |
 | Schießen | Loslassen | Klicken | Leertaste |
-| Tauschen | Kleine Kugel antippen | Kleine Kugel klicken | X |
+| Tauschen (falls erlaubt) | Kleine Kugel antippen | Kleine Kugel klicken | X |
 | Pause | ‖ oben rechts | ‖ oben rechts | P / Esc |
 
 ## Entwicklung

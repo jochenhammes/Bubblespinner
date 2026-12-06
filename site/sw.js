@@ -1,5 +1,5 @@
 // Network-first service worker: always fresh when online, playable offline.
-const CACHE = 'orbitpop-v2';
+const CACHE = 'orbitpop-v3';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'icon-180.png',
   'js/main.js', 'js/hex.js', 'js/cluster.js', 'js/shooter.js', 'js/input.js',

@@ -217,7 +217,7 @@ function fire() {
 }
 
 function swap() {
-  if (g.state !== 'playing') return;
+  if (g.state !== 'playing' || !store.swap) return;
   [g.current, g.next] = [g.next, g.current];
   g.swapAt = g.time;
   sound.swap();
@@ -460,7 +460,7 @@ function boot() {
   bindInput($('stage'), {
     canPlay: () => g.state === 'playing',
     toVirtual,
-    isOnNext: p => Math.hypot(p.x - g.nextPos.x, p.y - g.nextPos.y) < R * 1.6,
+    isOnNext: p => store.swap && Math.hypot(p.x - g.nextPos.x, p.y - g.nextPos.y) < R * 1.6,
     aimAt, fire, swap, togglePause,
     unlock: () => sound.unlock(),
     toggleMute: () => setMute(!sound.muted),
@@ -478,6 +478,15 @@ function boot() {
   tap('btn-menu', () => { g.effects = []; setState('menu'); });
   tap('btn-pause', togglePause);
   tap('btn-mute', () => setMute(!sound.muted));
+
+  const swapOpts = document.querySelectorAll('.opt-swap');
+  for (const el of swapOpts) {
+    el.checked = store.swap;
+    el.addEventListener('change', () => {
+      store.swap = el.checked;
+      for (const o of swapOpts) o.checked = el.checked;
+    });
+  }
 
   const aimOpts = document.querySelectorAll('.opt-aim');
   for (const el of aimOpts) {
