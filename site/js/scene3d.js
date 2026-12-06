@@ -245,7 +245,7 @@ export function createScene3D(stage, opts) {
   scene.add(hemi);
   scene.fog = new THREE.FogExp2(new THREE.Color(theme.bg), 0.006);
   // small work light over the launcher so the ball to shoot stays readable
-  const shooterLight = new THREE.PointLight(0xffb36b, 60, 16, 2);
+  const shooterLight = new THREE.PointLight(0xfff3e6, 45, 16, 2); // near-neutral so the ball keeps its colour
   scene.add(shooterLight);
 
   // ── materials ──
