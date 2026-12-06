@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Orbit Pop</title>
+  <meta name="description" content="Ein ruhiges Arcade-Spiel: Triff den rotierenden Bubble-Cluster und lass drei gleiche Farben platzen.">
+  <meta name="theme-color" content="#F4F3F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Orbit Pop">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Spielfeld"></canvas>
+  <div id="safe" aria-hidden="true"></div>
+
+  <header id="hud" class="hidden">
+    <div class="stat">
+      <span class="label">Punkte</span>
+      <span class="value" id="score">0</span>
+    </div>
+    <div class="stat center">
+      <span class="label">Level</span>
+      <span class="value" id="level">1</span>
+    </div>
+    <div class="actions">
+      <button class="icon-btn" id="btn-mute" aria-label="Ton an/aus">
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-pause" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="overlay" id="ov-start" aria-label="Start">
+    <div class="card">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="17" r="7.2" fill="#EF6F6C"/>
+        <circle cx="45" cy="24.5" r="7.2" fill="#F4B24C"/>
+        <circle cx="45" cy="39.5" r="7.2" fill="#4CBF8C"/>
+        <circle cx="32" cy="47" r="7.2" fill="#4C9BE0"/>
+        <circle cx="19" cy="39.5" r="7.2" fill="#9A80E8"/>
+        <circle cx="19" cy="24.5" r="7.2" fill="#EB86B8"/>
+        <circle cx="32" cy="32" r="7.2" class="logo-core"/>
+        <circle cx="32" cy="32" r="2.6" class="logo-dot"/>
+      </svg>
+      <h1>Orbit Pop</h1>
+      <p class="sub">Triff den rotierenden Cluster. Drei gleiche Farben platzen – alles, was dann den Halt verliert, fällt ab.</p>
+      <ul class="howto">
+        <li><span class="k">Zielen</span><span>Ziehen oder Maus bewegen, loslassen bzw. klicken zum Schießen</span></li>
+        <li><span class="k">Tauschen</span><span>Kleine Kugel links antippen oder <kbd>X</kbd></span></li>
+        <li><span class="k">Achtung</span><span>Fehlschüsse lassen den Cluster wachsen (Punkte unten rechts). Er darf den Kreis nicht berühren.</span></li>
+      </ul>
+      <button class="btn" id="btn-play">Spielen</button>
+      <div class="meta">
+        <span>Bestwert <strong id="best">0</strong></span>
+        <label class="switch"><input type="checkbox" id="opt-symbols"><span class="track"></span>Farbsymbole</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="overlay" id="ov-pause" aria-label="Pause">
+    <div class="card">
+      <h2>Pause</h2>
+      <button class="btn" id="btn-resume">Weiter</button>
+      <button class="btn ghost" id="btn-restart">Neu starten</button>
+      <button class="btn ghost" id="btn-menu">Menü</button>
+    </div>
+  </section>
+
+  <section class="overlay" id="ov-over" aria-label="Spielende">
+    <div class="card">
+      <p class="eyebrow">Spiel vorbei</p>
+      <p class="big" id="final-score">0</p>
+      <p class="sub">Level <span id="final-level">1</span><span class="record-tag"> · Neuer Bestwert</span></p>
+      <button class="btn" id="btn-again">Nochmal</button>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Orbit Pop",
+  "short_name": "Orbit Pop",
+  "description": "Ein ruhiges Arcade-Spiel mit einem rotierenden Bubble-Cluster.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F3F0",
+  "theme_color": "#F4F3F0",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
