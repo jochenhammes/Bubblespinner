@@ -12,6 +12,15 @@ läuft auf Desktop, iPad und iPhone (auch als App vom Home-Bildschirm, offline-f
 - Fehlschüsse lassen den Cluster wachsen (Punkte rechts neben der Kanone). Berührt er den gestrichelten Kreis: Spielende.
 - Ist nur noch der Kern übrig, ist das Level geschafft.
 
+## 3D-Ansicht
+Umschaltbar im Startbildschirm oder in der Pause (**2D / 3D**). Dasselbe Spiel auf einem geneigten Spielbrett mit
+three.js: glänzende Kugeln (Physical Material mit Clearcoat), Studio-Umgebung für Reflexionen (PMREM),
+weiche Schatten (VSM) plus Kontaktschatten, leichte Tiefenunschärfe und Vignette als Post-Pass.
+Zwei Finger bzw. Rechtsklick-Ziehen schwenken die Kamera, Pinch bzw. Mausrad zoomen, Doppelklick setzt sie zurück.
+„Einfache 3D-Grafik“ schaltet Schatten und Post-Processing für ältere Geräte ab. three.js wird nur geladen,
+wenn 3D gewählt ist; ohne WebGL bleibt es bei 2D. Die Techniken sind aus dem 3D-Tisch von
+[jochenhammes/texasholdem](https://github.com/jochenhammes/texasholdem) übernommen und angepasst.
+
 ## Steuerung
 | | Touch | Maus | Tastatur |
 |---|---|---|---|
@@ -22,6 +31,7 @@ läuft auf Desktop, iPad und iPhone (auch als App vom Home-Bildschirm, offline-f
 
 ## Entwicklung
 Kein Build-Step, kein Framework: Vanilla JS (ES-Module) + Canvas 2D in `site/`.
+Für die 3D-Ansicht liegt three.js (r160, MIT) unter `site/vendor/`.
 
 ```bash
 python3 -m http.server -d site 8000

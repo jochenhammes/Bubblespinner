@@ -1,12 +1,20 @@
 // Unified mouse / touch / pen input via Pointer Events, plus keyboard.
 export const keys = { left: false, right: false };
 
+// Only the first finger aims; a second finger (camera gesture in 3D) cancels the shot.
 export function bindInput(canvas, api) {
-  let active = null; // { id, mode: 'aim' | 'swap' }
+  let active = null; // { id, mode: 'aim' | 'swap' | 'cancel' }
+  const down = new Set();
 
   canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    down.add(e.pointerId);
     if (!api.canPlay()) return;
     e.preventDefault();
+    if (down.size > 1) {
+      if (active) active.mode = 'cancel';
+      return;
+    }
     api.unlock();
     const p = api.toVirtual(e.clientX, e.clientY);
     if (api.isOnNext(p)) {
@@ -28,6 +36,7 @@ export function bindInput(canvas, api) {
   });
 
   const end = fire => e => {
+    down.delete(e.pointerId);
     if (!active || active.id !== e.pointerId) return;
     const wasAim = active.mode === 'aim';
     active = null;

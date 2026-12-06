@@ -42,8 +42,14 @@ html, body {
 
 body { position: fixed; inset: 0; }
 
-#game {
+#stage {
   position: fixed;
+  inset: 0;
+  touch-action: none;
+}
+
+#game, .canvas3d {
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -51,6 +57,40 @@ body { position: fixed; inset: 0; }
   touch-action: none;
   cursor: crosshair;
 }
+.canvas3d { display: block; width: 100%; height: 100%; }
+body.view3d #game { display: none; }
+body.loading3d #stage { opacity: .5; transition: opacity .2s; }
+
+.labels3d { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.float3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 700;
+  color: var(--ink);
+  opacity: 0;
+  white-space: nowrap;
+  text-shadow: 0 1px 12px var(--bg);
+  will-change: transform, opacity;
+}
+.banner3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 26px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+  opacity: 0;
+}
+.banner3d .eyebrow { font-size: 11px; }
+.banner3d strong { font-size: 34px; letter-spacing: -.02em; }
 
 #safe {
   position: fixed;
@@ -282,8 +322,74 @@ kbd {
 .switch input:checked + .track::after { transform: translateX(12px); }
 .switch input:focus-visible + .track { outline: 2px solid var(--muted); outline-offset: 2px; }
 
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.seg button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+.seg button[aria-checked="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+}
+.seg.wide { display: flex; margin: -8px 0 18px; }
+.seg.wide button { flex: 1; padding: 8px 14px; }
+.seg button:focus-visible { outline: 2px solid var(--muted); outline-offset: 1px; }
+
+.meta.options { margin-top: 12px; justify-content: flex-start; gap: 14px; flex-wrap: wrap; min-height: 20px; }
+.hint { font-size: 12px; }
+body:not(.want3d) .only-3d { display: none; }
+body.want3d .only-2d { display: none; }
+
 .record-tag { display: none; color: var(--ink); font-weight: 600; }
-#ov-over.record .record-tag { display: inline; }
+#ov-over.record .seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.seg button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+.seg button[aria-checked="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+}
+.seg.wide { display: flex; margin: -8px 0 18px; }
+.seg.wide button { flex: 1; padding: 8px 14px; }
+.seg button:focus-visible { outline: 2px solid var(--muted); outline-offset: 1px; }
+
+.meta.options { margin-top: 12px; justify-content: flex-start; gap: 14px; flex-wrap: wrap; min-height: 20px; }
+.hint { font-size: 12px; }
+body:not(.want3d) .only-3d { display: none; }
+body.want3d .only-2d { display: none; }
+
+.record-tag { display: inline; }
 
 @media (prefers-reduced-motion: reduce) {
   .overlay, .card, #hud { transition: none; }

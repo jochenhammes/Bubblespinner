@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <canvas id="game" aria-label="Spielfeld"></canvas>
+  <div id="stage"><canvas id="game" aria-label="Spielfeld"></canvas></div>
   <div id="safe" aria-hidden="true"></div>
 
   <header id="hud" class="hidden">
@@ -63,7 +63,14 @@
       <button class="btn" id="btn-play">Spielen</button>
       <div class="meta">
         <span>Bestwert <strong id="best">0</strong></span>
-        <label class="switch"><input type="checkbox" id="opt-symbols"><span class="track"></span>Farbsymbole</label>
+        <div class="seg" role="radiogroup" aria-label="Ansicht">
+          <button role="radio" data-view="2d">2D</button><button role="radio" data-view="3d">3D</button>
+        </div>
+      </div>
+      <div class="meta options">
+        <label class="switch only-2d"><input type="checkbox" id="opt-symbols"><span class="track"></span>Farbsymbole</label>
+        <label class="switch only-3d"><input type="checkbox" class="opt-lite"><span class="track"></span>Einfache 3D-Grafik</label>
+        <span class="hint only-3d">Zwei Finger / Rechtsklick: Kamera</span>
       </div>
     </div>
   </section>
@@ -71,6 +78,9 @@
   <section class="overlay" id="ov-pause" aria-label="Pause">
     <div class="card">
       <h2>Pause</h2>
+      <div class="seg wide" role="radiogroup" aria-label="Ansicht">
+        <button role="radio" data-view="2d">2D</button><button role="radio" data-view="3d">3D</button>
+      </div>
       <button class="btn" id="btn-resume">Weiter</button>
       <button class="btn ghost" id="btn-restart">Neu starten</button>
       <button class="btn ghost" id="btn-menu">Menü</button>

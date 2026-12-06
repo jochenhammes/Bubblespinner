@@ -31,6 +31,8 @@ const g = {
 const renderer = new Renderer($('game'));
 const sound = new Sound(store.muted);
 let layoutInfo = null;
+let scene3d = null;      // three.js view, loaded on demand
+let hudBottom = 0;       // px, used by the 3D camera framing
 
 /* ---------- Layout ---------- */
 
@@ -61,15 +63,29 @@ function layout() {
   renderer.resize(layoutInfo);
 
   const hud = $('hud');
-  hud.style.left = ox + 'px';
-  hud.style.top = oy + 'px';
-  hud.style.width = W * scale + 'px';
-  hud.style.height = HUD_H * scale + 'px';
-  hud.style.fontSize = Math.max(12, Math.min(18, 21 * scale)) + 'px';
+  if (scene3d) {
+    // 3D: HUD across the top of the screen, the camera frames the board below it
+    const w = Math.min(vw - sa.l - sa.r - 16, 680);
+    const h = Math.max(52, Math.min(64, vh * 0.07));
+    hud.style.left = (vw - w) / 2 + 'px';
+    hud.style.top = sa.t + 6 + 'px';
+    hud.style.width = w + 'px';
+    hud.style.height = h + 'px';
+    hud.style.fontSize = '15px';
+    hudBottom = sa.t + 6 + h;
+    scene3d.relayout();
+  } else {
+    hud.style.left = ox + 'px';
+    hud.style.top = oy + 'px';
+    hud.style.width = W * scale + 'px';
+    hud.style.height = HUD_H * scale + 'px';
+    hud.style.fontSize = Math.max(12, Math.min(18, 21 * scale)) + 'px';
+  }
   g.cluster.updateWorld(g.center.x, g.center.y);
 }
 
 function toVirtual(x, y) {
+  if (scene3d) return scene3d.toVirtual(x, y);
   const L = layoutInfo;
   return { x: (x - L.ox) / L.scale, y: (y - L.oy) / L.scale };
 }
@@ -380,8 +396,51 @@ function frame(now) {
   const dt = Math.min(1 / 30, (now - last) / 1000);
   last = now;
   update(dt);
-  renderer.draw(g);
+  if (scene3d) scene3d.render(g);
+  else renderer.draw(g);
   requestAnimationFrame(frame);
+}
+
+/* ---------- 2D / 3D view ---------- */
+
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch { return false; }
+}
+
+function updateViewControls() {
+  const v = store.view;
+  for (const b of document.querySelectorAll('[data-view]')) {
+    b.setAttribute('aria-checked', String(b.dataset.view === v));
+  }
+  for (const el of document.querySelectorAll('.opt-lite')) el.checked = store.lite3d;
+  document.body.classList.toggle('want3d', v === '3d');
+}
+
+let viewToken = 0;
+async function setView(v) {
+  const token = ++viewToken;
+  if (v === '3d' && !hasWebGL()) v = '2d';
+  store.view = v;
+  updateViewControls();
+  if (scene3d) { scene3d.dispose(); scene3d = null; }
+  if (v === '3d') {
+    document.body.classList.add('loading3d');
+    try {
+      const mod = await import('./scene3d.js');
+      if (token !== viewToken) return;
+      scene3d = mod.createScene3D($('stage'), { lite: store.lite3d, topInset: () => hudBottom });
+    } catch (err) {
+      console.error('3D view unavailable, using 2D', err);
+      store.view = '2d';
+      updateViewControls();
+    }
+    document.body.classList.remove('loading3d');
+  }
+  document.body.classList.toggle('view3d', !!scene3d);
+  layout();
 }
 
 /* ---------- Boot ---------- */
@@ -396,7 +455,7 @@ function boot() {
   g.cluster = buildCluster(3);
   g.cluster.updateWorld(g.center.x, g.center.y);
 
-  bindInput($('game'), {
+  bindInput($('stage'), {
     canPlay: () => g.state === 'playing',
     toVirtual,
     isOnNext: p => Math.hypot(p.x - g.nextPos.x, p.y - g.nextPos.y) < R * 1.6,
@@ -421,6 +480,15 @@ function boot() {
   const sym = $('opt-symbols');
   sym.checked = g.symbols;
   sym.addEventListener('change', () => { g.symbols = store.symbols = sym.checked; });
+
+  for (const b of document.querySelectorAll('[data-view]')) {
+    b.addEventListener('click', () => { if (b.dataset.view !== store.view) setView(b.dataset.view); });
+  }
+  for (const el of document.querySelectorAll('.opt-lite')) {
+    el.addEventListener('change', () => { store.lite3d = el.checked; if (store.view === '3d') setView('3d'); });
+  }
+  updateViewControls();
+  if (store.view === '3d') setView('3d');
 
   setMute(store.muted);
   document.addEventListener('visibilitychange', () => {
