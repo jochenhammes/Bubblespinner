@@ -354,6 +354,7 @@ kbd {
 .hint { font-size: 12px; }
 .pause-opt { display: flex; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
 body:not(.want3d) .only-3d { display: none; }
+body:not(.view3d) .only-view3d { display: none; }
 body.want3d .only-2d { display: none; }
 
 .record-tag { display: none; color: var(--ink); font-weight: 600; }

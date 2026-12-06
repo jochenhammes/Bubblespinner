@@ -8,7 +8,6 @@ import { store } from './storage.js';
 
 const W = 560;          // virtual field width
 const HUD_H = 72;       // reserved space for the HUD at the top of the field
-const DANGER = 262;     // radius of the danger ring
 const SPEED = 1250;     // projectile speed (units/s)
 const FRICTION = 1.3;   // angular damping
 const SPIN = 7;         // how strongly hits spin the cluster
@@ -20,7 +19,7 @@ const $ = id => document.getElementById(id);
 const rand = n => Math.floor(Math.random() * n);
 
 const g = {
-  W, H: 800, HUD_H, DANGER,
+  W, H: 800, HUD_H,
   state: 'menu', level: 1, score: 0,
   cluster: new Cluster(), proj: null, effects: [], aimPts: [],
   current: 0, next: 1, aim: -Math.PI / 2, swapAt: -1,
@@ -268,14 +267,14 @@ function onHit(hit) {
   cl.recompute();
   validateColors();
   if (cl.count === 1) levelClear();
-  else if (cl.maxR > DANGER) gameOver();
+  else if (touchesEdge()) gameOver();
 }
 
 function onMiss() {
   g.proj = null;
   consumeShot();
   g.cluster.recompute();
-  if (g.cluster.maxR > DANGER) gameOver();
+  if (touchesEdge()) gameOver();
 }
 
 function consumeShot() {
@@ -341,6 +340,17 @@ function gameOver() {
   sound.over();
 }
 
+// The game is lost only when a bubble actually touches the edge of the field
+// (also while the cluster keeps turning after a hit).
+function touchesEdge() {
+  const r = R * 0.93;
+  for (const c of g.cluster.cells.values()) {
+    if (c.core) continue;
+    if (c.wx - r < 0 || c.wx + r > W || c.wy - r < 0 || c.wy + r > g.H) return true;
+  }
+  return false;
+}
+
 /* ---------- Loop ---------- */
 
 function update(dt) {
@@ -363,6 +373,7 @@ function update(dt) {
         if (res === 'out') onMiss();
         else if (res) onHit(res);
       }
+      if (g.state === 'playing' && touchesEdge()) gameOver();
       g.aimPts = g.proj ? [] : traceAim(g.shooter.x, g.shooter.y, g.aim, W, g.H, cl, store.aimFull ? AIM_FULL : AIM_SHORT);
     } else {
       g.timer -= dt;
@@ -477,6 +488,7 @@ function boot() {
   tap('btn-restart', newGame);
   tap('btn-menu', () => { g.effects = []; setState('menu'); });
   tap('btn-pause', togglePause);
+  tap('btn-center', () => scene3d?.resetView());
   tap('btn-mute', () => setMute(!sound.muted));
 
   const swapOpts = document.querySelectorAll('.opt-swap');

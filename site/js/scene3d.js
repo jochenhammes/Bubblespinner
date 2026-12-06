@@ -16,7 +16,6 @@ const MAX_BUBBLES = 700;
 const MAX_SPARKS = 400;
 const MAX_AIM = 64;
 const MAX_SHOT_DOTS = 12;
-const DANGER_DOTS = 110;
 const LABEL_POOL = 16;
 const QUAD_VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
@@ -319,10 +318,6 @@ export function createScene3D(stage, opts) {
   const aimDots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 12, 8), mats.dot, MAX_AIM);
   aimDots.frustumCulled = false;
   scene.add(aimDots);
-
-  const dangerDots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.07, 10), mats.flat, DANGER_DOTS);
-  dangerDots.frustumCulled = false;
-  dangerDots.visible = false; // the danger ring is not shown in 3D
 
   const shotDots = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 16), mats.shotDot, MAX_SHOT_DOTS);
   shotDots.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SHOT_DOTS * 3), 3);
@@ -665,9 +660,9 @@ export function createScene3D(stage, opts) {
       u.texel.value.set(1 / size.x, 1 / size.y);
       u.focus.value = camera.position.distanceTo(tmp.set(0, 1, 0));
       u.range.value = Math.max(bw, bh) * 0.2;
-      u.strength.value = size.y * 0.022;
-      u.maxBlur.value = size.y * 0.009;
-      u.baseBlur.value = size.y * 0.0012;
+      u.strength.value = size.y * 0.012;
+      u.maxBlur.value = size.y * 0.005;
+      u.baseBlur.value = size.y * 0.0006;
     }
     fitDirty = false;
   }
@@ -857,21 +852,6 @@ export function createScene3D(stage, opts) {
     aimDots.count = na;
     aimDots.instanceMatrix.needsUpdate = true;
 
-    // danger ring (dotted, like the 2D view)
-    const warn = cl.maxR > g.DANGER - R * 1.5 && g.state !== 'menu';
-    mats.flat.color.set(warn ? theme.danger : theme.soft);
-    mats.flat.opacity = warn ? 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(g.time * 7)) : 1;
-    const dr = g.DANGER / S;
-    const ccx = wx(g, g.center.x), ccz = wz(g, g.center.y);
-    for (let i = 0; i < DANGER_DOTS; i++) {
-      const a = i / DANGER_DOTS * Math.PI * 2;
-      pos.set(ccx + Math.cos(a) * dr, 0.012, ccz + Math.sin(a) * dr);
-      scl.setScalar(1);
-      m4.compose(pos, flatRot, scl);
-      dangerDots.setMatrixAt(i, m4);
-    }
-    dangerDots.instanceMatrix.needsUpdate = true;
-
     return labelsUsed;
   }
 
@@ -945,6 +925,8 @@ export function createScene3D(stage, opts) {
       return { x: p.x * S + G.W / 2, y: p.z * S + G.H / 2 };
     },
     relayout() { fitDirty = true; },
+    /** Back to the default camera: centred, default tilt and zoom. */
+    resetView: onDbl,
     dispose() {
       resizeObserver.disconnect();
       stage.removeEventListener('pointerdown', onDown);

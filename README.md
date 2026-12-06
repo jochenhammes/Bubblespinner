@@ -9,15 +9,16 @@ läuft auf Desktop, iPad und iPhone (auch als App vom Home-Bildschirm, offline-f
 - Ein Cluster aus Kugeln dreht sich um einen festen Kern. Jeder Treffer gibt ihm Drehimpuls –
   je nachdem, wo du triffst, dreht er sich links- oder rechtsherum.
 - Drei oder mehr gleiche Farben platzen. Alles, was danach keine Verbindung zum Kern mehr hat, fällt ab (Bonuspunkte).
-- Fehlschüsse lassen den Cluster wachsen (Punkte rechts neben der Kanone). Berührt er den gestrichelten Kreis: Spielende.
+- Fehlschüsse lassen den Cluster wachsen (Punkte rechts neben der Kanone). Berührt eine Kugel den Spielfeldrand
+  (auch durch Weiterdrehen nach einem Treffer): Spielende.
 - Ist nur noch der Kern übrig, ist das Level geschafft.
 
 ## 3D-Ansicht
 Umschaltbar im Startbildschirm oder in der Pause (**2D / 3D**). Dasselbe Spiel auf einem abgenutzten Tisch in einem
 düsteren Hinterzimmer (three.js): eine einzelne, leicht flackernde Hängelampe, Dunst und Staub im Licht,
-verschmierte Kugeln, zerkratzte, fleckige Unterlage aus grau-blauem Metall, angelaufene Messingbanden; ohne Gefahrenkreis – alle Texturen prozedural.
+verschmierte Kugeln, zerkratzte, fleckige Unterlage aus grau-blauem Metall, angelaufene Messingbanden – alle Texturen prozedural.
 Post-Pass mit leichter Unschärfe überall, stärkerer Tiefenunschärfe, Vignette, Filmkorn und leichten Farbsäumen.
-Zwei Finger bzw. Rechtsklick-Ziehen schwenken die Kamera, Pinch bzw. Mausrad zoomen, Doppelklick setzt sie zurück.
+Zwei Finger bzw. Rechtsklick-Ziehen schwenken die Kamera, Pinch bzw. Mausrad zoomen, der Zentrieren-Button oben rechts (oder Doppelklick) setzt sie zurück.
 „Einfache 3D-Grafik“ schaltet Schatten und Post-Processing für ältere Geräte ab. three.js wird nur geladen,
 wenn 3D gewählt ist; ohne WebGL bleibt es bei 2D. Die Techniken sind aus dem 3D-Tisch von
 [jochenhammes/texasholdem](https://github.com/jochenhammes/texasholdem) übernommen und angepasst.

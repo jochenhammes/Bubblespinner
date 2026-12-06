@@ -152,23 +152,6 @@ export class Renderer {
     const cl = g.cluster;
     const { x: cx, y: cy } = g.center;
 
-    // Danger ring
-    const warn = cl.maxR > g.DANGER - R * 1.5 && g.state !== 'menu';
-    ctx.lineWidth = 1.5;
-    if (warn) {
-      ctx.strokeStyle = theme.danger;
-      ctx.globalAlpha = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(g.time * 7));
-    } else {
-      ctx.strokeStyle = theme.soft;
-    }
-    ctx.setLineDash([2, 7]);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(cx, cy, g.DANGER, 0, TAU);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
-
     // Aim guide
     if (g.state === 'playing' && !g.proj && g.aimPts.length) {
       ctx.fillStyle = PALETTE[g.current];
