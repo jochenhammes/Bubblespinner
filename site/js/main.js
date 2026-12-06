@@ -13,6 +13,8 @@ const SPEED = 1250;     // projectile speed (units/s)
 const FRICTION = 1.3;   // angular damping
 const SPIN = 7;         // how strongly hits spin the cluster
 const CLEAR_TIME = 1.8;
+const AIM_SHORT = { maxLen: 170, bounce: false };
+const AIM_FULL = { maxLen: 1100, bounce: true };
 
 const $ = id => document.getElementById(id);
 const rand = n => Math.floor(Math.random() * n);
@@ -361,7 +363,7 @@ function update(dt) {
         if (res === 'out') onMiss();
         else if (res) onHit(res);
       }
-      g.aimPts = g.proj ? [] : traceAim(g.shooter.x, g.shooter.y, g.aim, W, g.H, cl);
+      g.aimPts = g.proj ? [] : traceAim(g.shooter.x, g.shooter.y, g.aim, W, g.H, cl, store.aimFull ? AIM_FULL : AIM_SHORT);
     } else {
       g.timer -= dt;
       if (g.timer <= 0) {
@@ -476,6 +478,15 @@ function boot() {
   tap('btn-menu', () => { g.effects = []; setState('menu'); });
   tap('btn-pause', togglePause);
   tap('btn-mute', () => setMute(!sound.muted));
+
+  const aimOpts = document.querySelectorAll('.opt-aim');
+  for (const el of aimOpts) {
+    el.checked = store.aimFull;
+    el.addEventListener('change', () => {
+      store.aimFull = el.checked;
+      for (const o of aimOpts) o.checked = el.checked;
+    });
+  }
 
   const sym = $('opt-symbols');
   sym.checked = g.symbols;

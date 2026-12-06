@@ -21,6 +21,10 @@ Zwei Finger bzw. Rechtsklick-Ziehen schwenken die Kamera, Pinch bzw. Mausrad zoo
 wenn 3D gewählt ist; ohne WebGL bleibt es bei 2D. Die Techniken sind aus dem 3D-Tisch von
 [jochenhammes/texasholdem](https://github.com/jochenhammes/texasholdem) übernommen und angepasst.
 
+## Zielhilfe
+Standardmäßig zeigt die Flugbahnvorschau nur ein kurzes, gerades Stück ohne Abpraller.
+Mit **„Lange Zielhilfe mit Abprallern“** (Startbildschirm oder Pause) reicht sie über Wandabpraller bis zum Cluster.
+
 ## Steuerung
 | | Touch | Maus | Tastatur |
 |---|---|---|---|

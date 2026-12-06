@@ -352,6 +352,7 @@ kbd {
 
 .meta.options { margin-top: 12px; justify-content: flex-start; gap: 14px; flex-wrap: wrap; min-height: 20px; }
 .hint { font-size: 12px; }
+.pause-opt { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
 body:not(.want3d) .only-3d { display: none; }
 body.want3d .only-2d { display: none; }
 

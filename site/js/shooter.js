@@ -34,8 +34,9 @@ export class Projectile {
   }
 }
 
-// Dotted aim guide including wall bounces, ending where it would touch the cluster.
-export function traceAim(sx, sy, angle, W, H, cluster, maxLen = 1100) {
+// Dotted aim guide. With `bounce` it follows wall reflections up to the cluster;
+// otherwise it is a short straight line that ends at the first wall.
+export function traceAim(sx, sy, angle, W, H, cluster, { maxLen = 1100, bounce = true } = {}) {
   let x = sx, y = sy;
   let vx = Math.cos(angle), vy = Math.sin(angle);
   const pts = [];
@@ -43,6 +44,7 @@ export function traceAim(sx, sy, angle, W, H, cluster, maxLen = 1100) {
   let dist = 0, nextDot = 30;
   while (dist < maxLen) {
     x += vx * step; y += vy * step; dist += step;
+    if (!bounce && (x < R || x > W - R || y < R)) break;
     if (x < R) { x = 2 * R - x; vx = -vx; }
     else if (x > W - R) { x = 2 * (W - R) - x; vx = -vx; }
     if (y < R) { y = 2 * R - y; vy = -vy; }
